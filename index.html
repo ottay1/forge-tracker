@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>FORGE — Workout Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #191919;
+    --border: #2a2a2a;
+    --accent: #c8f536;
+    --accent2: #f5a623;
+    --text: #f0ede8;
+    --muted: #666;
+    --danger: #ff4444;
+    --success: #44ff88;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .logo span { color: var(--muted); font-size: 10px; display: block; letter-spacing: 6px; font-family: 'DM Mono', monospace; margin-top: 2px; }
+
+  .header-actions { display: flex; gap: 10px; }
+
+  .btn-icon {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.2s;
+  }
+  .btn-icon:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* PROGRAM TABS */
+  .program-scroll {
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 16px 20px 0;
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .program-scroll::-webkit-scrollbar { display: none; }
+
+  .program-tab {
+    flex-shrink: 0;
+    padding: 8px 16px 12px;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+    top: 1px;
+    white-space: nowrap;
+  }
+  .program-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .program-tab:hover:not(.active) { color: var(--text); }
+
+  .add-program-tab {
+    flex-shrink: 0;
+    padding: 8px 14px 12px;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    cursor: pointer;
+    position: relative;
+    top: 1px;
+    transition: color 0.2s;
+  }
+  .add-program-tab:hover { color: var(--accent); }
+
+  /* MAIN CONTENT */
+  .content { padding: 20px; max-width: 600px; margin: 0 auto; }
+
+  /* WORKOUT SEQUENCE */
+  .sequence-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .sequence-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .sequence-line { flex: 1; height: 1px; background: var(--border); }
+
+  /* WORKOUT BLOCK */
+  .workout-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .workout-block-header {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .workout-block-header:hover { background: var(--surface2); }
+
+  .block-title-group { display: flex; align-items: center; gap: 12px; }
+
+  .block-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    color: var(--border);
+    line-height: 1;
+    min-width: 36px;
+  }
+
+  .block-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 20px;
+    color: var(--text);
+    line-height: 1.1;
+  }
+
+  .block-badge {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 20px;
+    border: 1px solid;
+  }
+
+  .badge-warmup { color: var(--accent2); border-color: var(--accent2); background: rgba(245,166,35,0.08); }
+  .badge-workout { color: var(--accent); border-color: var(--accent); background: rgba(200,245,54,0.08); }
+  .badge-cooldown { color: #7eb8f7; border-color: #7eb8f7; background: rgba(126,184,247,0.08); }
+  .badge-pre { color: #cc88ff; border-color: #cc88ff; background: rgba(204,136,255,0.08); }
+
+  .block-chevron {
+    color: var(--muted);
+    font-size: 18px;
+    transition: transform 0.3s;
+  }
+  .workout-block.open .block-chevron { transform: rotate(180deg); }
+
+  .block-body {
+    display: none;
+    border-top: 1px solid var(--border);
+  }
+  .workout-block.open .block-body { display: block; }
+
+  /* EXERCISE ROW */
+  .exercise-row {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  .exercise-row:last-child { border-bottom: none; }
+
+  .exercise-name {
+    font-family: 'Instrument Serif', serif;
+    font-size: 17px;
+    color: var(--text);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .exercise-name-text { flex: 1; }
+
+  .btn-delete-exercise {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: all 0.2s;
+    opacity: 0;
+    flex-shrink: 0;
+  }
+  .exercise-row:hover .btn-delete-exercise { opacity: 1; }
+  .btn-delete-exercise:hover { color: var(--danger); background: rgba(255,68,68,0.1); }
+
+  .exercise-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .stat-chip {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    min-width: 70px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    position: relative;
+  }
+  .stat-chip:hover { border-color: var(--accent); }
+
+  .stat-label {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+
+  .stat-value {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .stat-chip.editable .stat-value { color: var(--accent); }
+
+  .stat-input {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    width: 100%;
+    outline: none;
+    padding: 0;
+  }
+
+  .note-chip {
+    background: rgba(245,166,35,0.06);
+    border: 1px solid rgba(245,166,35,0.2);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 11px;
+    color: var(--accent2);
+    font-style: italic;
+    width: 100%;
+    letter-spacing: 0.3px;
+  }
+
+  /* ADD EXERCISE */
+  .add-exercise-btn {
+    margin: 12px 20px 16px;
+    padding: 10px;
+    background: none;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    width: calc(100% - 40px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+  .add-exercise-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px 20px 0 0;
+    width: 100%;
+    max-width: 600px;
+    padding: 24px 24px 40px;
+    animation: slideUp 0.3s ease;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-handle {
+    width: 40px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+
+  .modal-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+
+  .field-group { margin-bottom: 14px; }
+
+  .field-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .field-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .field-input:focus { border-color: var(--accent); }
+
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+
+  .btn-primary {
+    flex: 1;
+    padding: 14px;
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    color: #000;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .btn-primary:hover { opacity: 0.9; }
+
+  .btn-secondary {
+    padding: 14px 20px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--muted); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--surface2);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: var(--accent);
+    z-index: 300;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+  .empty-state .big { font-family: 'Bebas Neue', sans-serif; font-size: 48px; color: var(--border); letter-spacing: 4px; display: block; margin-bottom: 12px; }
+
+  /* DATE STAMP */
+  .date-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0 20px;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .today-dot { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; display: inline-block; margin-right: 8px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* SELECT */
+  .field-select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+    cursor: pointer;
+  }
+  .field-select:focus { border-color: var(--accent); }
+
+  .block-actions {
+    display: flex;
+    gap: 8px;
+    padding: 0 20px 16px;
+  }
+
+  .btn-small {
+    padding: 6px 12px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-small:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">FORGE<span>WORKOUT TRACKER</span></div>
+  <div class="header-actions">
+    <button class="btn-icon" onclick="openAddProgramModal()" title="Add Program">＋</button>
+    <button class="btn-icon" onclick="exportData()" title="Export">↓</button>
+  </div>
+</div>
+
+<div class="program-scroll" id="programTabs"></div>
+
+<div class="content">
+  <div class="date-bar">
+    <span><span class="today-dot"></span><span id="todayDate"></span></span>
+    <span id="programName"></span>
+  </div>
+  <div id="workoutBlocks"></div>
+</div>
+
+<!-- ADD EXERCISE MODAL -->
+<div class="modal-overlay" id="addExerciseModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">ADD EXERCISE</div>
+    <input type="hidden" id="targetBlockId">
+
+    <div class="field-group">
+      <label class="field-label">Exercise Name</label>
+      <input class="field-input" id="exName" placeholder="e.g. Barbell Row" />
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Weight (kg)</label>
+        <input class="field-input" id="exWeight" placeholder="e.g. 60 or NA" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Reps</label>
+        <input class="field-input" id="exReps" placeholder="e.g. 10 or Max" />
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Sets</label>
+        <input class="field-input" id="exSets" placeholder="e.g. 3" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Extra (optional)</label>
+        <input class="field-input" id="exExtra" placeholder="e.g. Incline 15°" />
+      </div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Note (optional)</label>
+      <input class="field-input" id="exNote" placeholder="e.g. Hold for 2s at top" />
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('addExerciseModal')">Cancel</button>
+      <button class="btn-primary" onclick="saveExercise()">Add Exercise</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD PROGRAM MODAL -->
+<div class="modal-overlay" id="addProgramModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">NEW PROGRAM</div>
+
+    <div class="field-group">
+      <label class="field-label">Program Name</label>
+      <input class="field-input" id="progName" placeholder="e.g. Strength Block" />
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('addProgramModal')">Cancel</button>
+      <button class="btn-primary" onclick="saveProgram()">Create Program</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD BLOCK MODAL -->
+<div class="modal-overlay" id="addBlockModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">ADD WORKOUT BLOCK</div>
+
+    <div class="field-group">
+      <label class="field-label">Block Name</label>
+      <input class="field-input" id="blockName" placeholder="e.g. Workout C" />
+    </div>
+    <div class="field-group">
+      <label class="field-label">Block Type</label>
+      <select class="field-select" id="blockType">
+        <option value="workout">Workout</option>
+        <option value="warmup">Warm-up</option>
+        <option value="cooldown">Cool Down</option>
+        <option value="pre">Pre-workout</option>
+      </select>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('addBlockModal')">Cancel</button>
+      <button class="btn-primary" onclick="saveBlock()">Add Block</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+
+const DEFAULT_DATA = {
+  activeProgram: 'bridging',
+  programs: {
+    bridging: {
+      name: 'Bridging',
+      blocks: [
+        {
+          id: 'warmup',
+          title: 'Warm-up',
+          type: 'warmup',
+          exercises: [
+            { id: 'e1', name: 'Row', weight: null, reps: '3 min', sets: '1', extra: '300 Watts' },
+            { id: 'e2', name: 'Single Leg Squat', weight: null, reps: '15', sets: '2' },
+            { id: 'e3', name: 'Chin-ups', weight: null, reps: 'Max', sets: '1' },
+            { id: 'e4', name: 'Dips', weight: null, reps: 'Max', sets: '1' },
+            { id: 'e5', name: 'Frog Kicks + Twist', weight: null, reps: '8+2', sets: '2' },
+          ]
+        },
+        {
+          id: 'pre-a',
+          title: 'Pre-Workout (A)',
+          type: 'pre',
+          exercises: [
+            { id: 'e6', name: 'Front Squat', weight: '40', reps: '10', sets: '1' },
+          ]
+        },
+        {
+          id: 'workout-a',
+          title: 'Workout A',
+          type: 'workout',
+          exercises: [
+            { id: 'e7', name: 'Back Squat — Deep', weight: '67', reps: '10', sets: '3' },
+            { id: 'e8', name: 'Bench Press', weight: '60', reps: '10', sets: '3' },
+            { id: 'e9', name: 'Sit-up — Incline', weight: null, reps: '30', sets: '3', extra: '15° Incline' },
+            { id: 'e10', name: 'Hamstring Leg Curl, Single Lower', weight: '40', reps: '10×2', sets: '3', note: 'One per leg' },
+          ]
+        },
+        {
+          id: 'workout-b',
+          title: 'Workout B',
+          type: 'workout',
+          exercises: [
+            { id: 'e11', name: 'Hang Clean & Press', weight: '35', reps: '10', sets: '3' },
+            { id: 'e12', name: 'Leg Press — Reverse (Glutes)', weight: '39', reps: '10', sets: '3' },
+            { id: 'e13', name: 'Leg Ups', weight: null, reps: '15', sets: '1', note: 'Hold 2s at top. Last 10 reps straight leg.' },
+            { id: 'e14', name: 'Leg Extension — Single (Head over pad)', weight: '40', reps: '15×2', sets: '3', note: 'Hold for stretch at top. One per leg.' },
+          ]
+        },
+        {
+          id: 'cooldown',
+          title: 'Cool Down',
+          type: 'cooldown',
+          exercises: [
+            { id: 'e15', name: 'Lat Pull Behind', weight: '40', reps: '15', sets: '1' },
+            { id: 'e16', name: 'Hip Extension Machine', weight: '83', reps: '15×2', sets: '1' },
+            { id: 'e17', name: 'Sissy Squat', weight: null, reps: 'x6–x12', sets: '1', note: 'Options: x6, x8, x10, x12' },
+          ]
+        }
+      ]
+    }
+  }
+};
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem('forge_data_v2');
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_DATA));
+}
+
+function saveData() {
+  try { localStorage.setItem('forge_data_v2', JSON.stringify(state)); } catch(e) {}
+}
+
+let state = loadData();
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+
+function render() {
+  renderTabs();
+  renderBlocks();
+  document.getElementById('programName').textContent = (state.programs[state.activeProgram]?.name || '').toUpperCase();
+  document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-AU', {weekday:'short', day:'numeric', month:'short'}).toUpperCase();
+}
+
+function renderTabs() {
+  const container = document.getElementById('programTabs');
+  container.innerHTML = '';
+  Object.entries(state.programs).forEach(([key, prog]) => {
+    const btn = document.createElement('button');
+    btn.className = 'program-tab' + (state.activeProgram === key ? ' active' : '');
+    btn.textContent = prog.name;
+    btn.onclick = () => { state.activeProgram = key; saveData(); render(); };
+    container.appendChild(btn);
+  });
+  const addBtn = document.createElement('button');
+  addBtn.className = 'add-program-tab';
+  addBtn.textContent = '+';
+  addBtn.onclick = openAddProgramModal;
+  container.appendChild(addBtn);
+}
+
+function renderBlocks() {
+  const container = document.getElementById('workoutBlocks');
+  const prog = state.programs[state.activeProgram];
+  if (!prog) { container.innerHTML = '<div class="empty-state"><span class="big">NO PROGRAM</span>Add a program above</div>'; return; }
+
+  container.innerHTML = '';
+  prog.blocks.forEach((block, idx) => {
+    container.appendChild(createBlockEl(block, idx));
+  });
+
+  // Add block button
+  const addBtn = document.createElement('button');
+  addBtn.className = 'add-exercise-btn';
+  addBtn.style.margin = '4px 0 40px';
+  addBtn.innerHTML = '＋ ADD WORKOUT BLOCK';
+  addBtn.onclick = openAddBlockModal;
+  container.appendChild(addBtn);
+}
+
+function createBlockEl(block, idx) {
+  const el = document.createElement('div');
+  el.className = 'workout-block' + (idx === 0 ? ' open' : '');
+  el.id = 'block-' + block.id;
+
+  const badgeClass = { warmup: 'badge-warmup', workout: 'badge-workout', cooldown: 'badge-cooldown', pre: 'badge-pre' }[block.type] || 'badge-workout';
+  const badgeLabel = { warmup: 'Warm-up', workout: 'Workout', cooldown: 'Cool Down', pre: 'Pre-workout' }[block.type] || 'Workout';
+
+  el.innerHTML = `
+    <div class="workout-block-header" onclick="toggleBlock('${block.id}')">
+      <div class="block-title-group">
+        <span class="block-number">${String(idx+1).padStart(2,'0')}</span>
+        <div>
+          <div class="block-title">${block.title}</div>
+          <span class="block-badge ${badgeClass}">${badgeLabel}</span>
+        </div>
+      </div>
+      <span class="block-chevron">⌄</span>
+    </div>
+    <div class="block-body">
+      <div id="exercises-${block.id}"></div>
+      <button class="add-exercise-btn" onclick="openAddExerciseModal('${block.id}')">＋ ADD EXERCISE</button>
+      <div class="block-actions">
+        <button class="btn-small" onclick="deleteBlock('${block.id}')">✕ Remove Block</button>
+      </div>
+    </div>
+  `;
+
+  // Render exercises
+  const exContainer = el.querySelector(`#exercises-${block.id}`);
+  block.exercises.forEach(ex => {
+    exContainer.appendChild(createExerciseEl(ex, block.id));
+  });
+
+  return el;
+}
+
+function createExerciseEl(ex, blockId) {
+  const row = document.createElement('div');
+  row.className = 'exercise-row';
+  row.id = 'ex-' + ex.id;
+
+  let statsHtml = '';
+
+  if (ex.weight !== null && ex.weight !== undefined) {
+    statsHtml += `<div class="stat-chip editable" title="Click to edit">
+      <span class="stat-label">Weight</span>
+      <span class="stat-value" onclick="editStat(this, '${ex.id}', '${blockId}', 'weight')">${ex.weight} kg</span>
+    </div>`;
+  }
+  if (ex.reps) {
+    statsHtml += `<div class="stat-chip editable">
+      <span class="stat-label">Reps</span>
+      <span class="stat-value" onclick="editStat(this, '${ex.id}', '${blockId}', 'reps')">${ex.reps}</span>
+    </div>`;
+  }
+  if (ex.sets) {
+    statsHtml += `<div class="stat-chip editable">
+      <span class="stat-label">Sets</span>
+      <span class="stat-value" onclick="editStat(this, '${ex.id}', '${blockId}', 'sets')">${ex.sets}</span>
+    </div>`;
+  }
+  if (ex.extra) {
+    statsHtml += `<div class="stat-chip">
+      <span class="stat-label">Detail</span>
+      <span class="stat-value" style="font-size:12px">${ex.extra}</span>
+    </div>`;
+  }
+  if (ex.note) {
+    statsHtml += `<div class="note-chip">⚑ ${ex.note}</div>`;
+  }
+
+  row.innerHTML = `
+    <div class="exercise-name">
+      <span class="exercise-name-text">${ex.name}</span>
+      <button class="btn-delete-exercise" onclick="deleteExercise('${ex.id}', '${blockId}')" title="Remove">✕</button>
+    </div>
+    <div class="exercise-stats">${statsHtml}</div>
+  `;
+
+  return row;
+}
+
+// ── TOGGLE ────────────────────────────────────────────────────────────────────
+
+function toggleBlock(blockId) {
+  const el = document.getElementById('block-' + blockId);
+  el.classList.toggle('open');
+}
+
+// ── INLINE EDIT ───────────────────────────────────────────────────────────────
+
+function editStat(spanEl, exId, blockId, field) {
+  if (spanEl.querySelector('input')) return;
+  const current = spanEl.textContent.replace(' kg','').trim();
+  const input = document.createElement('input');
+  input.className = 'stat-input';
+  input.value = current;
+  spanEl.textContent = '';
+  spanEl.appendChild(input);
+  input.focus();
+  input.select();
+
+  const commit = () => {
+    const val = input.value.trim() || current;
+    updateExercise(blockId, exId, field, val);
+  };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { input.blur(); } if (e.key === 'Escape') { spanEl.textContent = current + (field === 'weight' ? ' kg' : ''); } });
+}
+
+function updateExercise(blockId, exId, field, value) {
+  const prog = state.programs[state.activeProgram];
+  const block = prog.blocks.find(b => b.id === blockId);
+  const ex = block.exercises.find(e => e.id === exId);
+  if (field === 'weight') { ex.weight = value; } else if (field === 'reps') { ex.reps = value; } else if (field === 'sets') { ex.sets = value; }
+  saveData();
+  // Re-render just that exercise row
+  const row = document.getElementById('ex-' + exId);
+  row.replaceWith(createExerciseEl(ex, blockId));
+  showToast('Saved ✓');
+}
+
+// ── ADD EXERCISE ──────────────────────────────────────────────────────────────
+
+function openAddExerciseModal(blockId) {
+  document.getElementById('targetBlockId').value = blockId;
+  ['exName','exWeight','exReps','exSets','exExtra','exNote'].forEach(id => document.getElementById(id).value = '');
+  openModal('addExerciseModal');
+}
+
+function saveExercise() {
+  const blockId = document.getElementById('targetBlockId').value;
+  const name = document.getElementById('exName').value.trim();
+  if (!name) { showToast('Enter an exercise name'); return; }
+
+  const weight = document.getElementById('exWeight').value.trim();
+  const reps = document.getElementById('exReps').value.trim();
+  const sets = document.getElementById('exSets').value.trim();
+  const extra = document.getElementById('exExtra').value.trim();
+  const note = document.getElementById('exNote').value.trim();
+
+  const ex = {
+    id: 'e' + Date.now(),
+    name,
+    weight: weight === '' || weight.toUpperCase() === 'NA' ? null : weight,
+    reps: reps || null,
+    sets: sets || null,
+    extra: extra || null,
+    note: note || null,
+  };
+
+  const prog = state.programs[state.activeProgram];
+  const block = prog.blocks.find(b => b.id === blockId);
+  block.exercises.push(ex);
+  saveData();
+  closeModal('addExerciseModal');
+  render();
+  showToast('Exercise added ✓');
+}
+
+function deleteExercise(exId, blockId) {
+  const prog = state.programs[state.activeProgram];
+  const block = prog.blocks.find(b => b.id === blockId);
+  block.exercises = block.exercises.filter(e => e.id !== exId);
+  saveData();
+  document.getElementById('ex-' + exId).remove();
+  showToast('Exercise removed');
+}
+
+// ── ADD BLOCK ─────────────────────────────────────────────────────────────────
+
+function openAddBlockModal() { openModal('addBlockModal'); document.getElementById('blockName').value = ''; }
+
+function saveBlock() {
+  const name = document.getElementById('blockName').value.trim();
+  if (!name) { showToast('Enter a block name'); return; }
+  const type = document.getElementById('blockType').value;
+
+  const block = { id: 'b' + Date.now(), title: name, type, exercises: [] };
+  state.programs[state.activeProgram].blocks.push(block);
+  saveData();
+  closeModal('addBlockModal');
+  render();
+  showToast('Block added ✓');
+}
+
+function deleteBlock(blockId) {
+  if (!confirm('Remove this block?')) return;
+  const prog = state.programs[state.activeProgram];
+  prog.blocks = prog.blocks.filter(b => b.id !== blockId);
+  saveData();
+  render();
+  showToast('Block removed');
+}
+
+// ── ADD PROGRAM ───────────────────────────────────────────────────────────────
+
+function openAddProgramModal() { openModal('addProgramModal'); document.getElementById('progName').value = ''; }
+
+function saveProgram() {
+  const name = document.getElementById('progName').value.trim();
+  if (!name) { showToast('Enter a program name'); return; }
+  const key = 'prog_' + Date.now();
+  state.programs[key] = { name, blocks: [] };
+  state.activeProgram = key;
+  saveData();
+  closeModal('addProgramModal');
+  render();
+  showToast('Program created ✓');
+}
+
+// ── MODAL HELPERS ─────────────────────────────────────────────────────────────
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('open'); });
+});
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ── EXPORT ────────────────────────────────────────────────────────────────────
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'forge-workouts.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Data exported ✓');
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
